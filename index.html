@@ -1,26 +1,91 @@
-def replace_text_with_symbols():
-    # Get user input for text and symbol
-    text = input("Enter the text: ")
-    symbol = input("Enter the symbol to replace letters with: ")
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Initials Only Masker</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; line-height: 1.4; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 12px; }
+    .grid { display: grid; gap: 14px; }
+    label { font-weight: 600; display: block; margin-bottom: 6px; }
+    textarea, input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #c9c9c9;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .hint { font-size: 0.9rem; color: #555; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Initials-only masker</h1>
 
-    # Split the text into words
-    words = text.split()
+    <div class="grid">
+      <div>
+        <label for="inputText">1) Text</label>
+        <textarea id="inputText" placeholder="Type/paste your text here..."></textarea>
+      </div>
 
-    # Process each word to replace letters with symbols except initials
-    processed_words = []
-    for word in words:
-        if len(word) > 1:
-            initials = word[0] + word[-1]
-            replaced_word = initials[0] + symbol * (len(word) - 2) + initials[1]
-        else:
-            replaced_word = word
-        processed_words.append(replaced_word)
+      <div>
+        <label for="maskSymbol">2) Mask symbol(s)</label>
+        <input id="maskSymbol" type="text" placeholder="e.g. _  or  *  or  □" value="_" />
+        <div class="hint">Tip: you can enter multiple characters (e.g. “--” or “🔒”).</div>
+      </div>
 
-    # Join the processed words back into a single string
-    result = ' '.join(processed_words)
+      <div>
+        <label for="outputText">3) Output (initials kept)</label>
+        <textarea id="outputText" readonly placeholder="Result will appear here..."></textarea>
+        <div class="hint">Rule: keeps the first letter of each word; replaces other letters (A–Z, a–z, and accented letters) with your symbol(s). Punctuation/spaces stay.</div>
+      </div>
+    </div>
+  </div>
 
-    # Print the result
-    print("Processed text:", result)
+  <script>
+    const inputText = document.getElementById("inputText");
+    const maskSymbol = document.getElementById("maskSymbol");
+    const outputText = document.getElementById("outputText");
 
-# Call the function
-replace_text_with_symbols()
+    // Unicode letter test (works for accents too)
+    function isLetter(ch) {
+      return /\p{L}/u.test(ch);
+    }
+
+    function transform(text, mask) {
+      const m = (mask && mask.length) ? mask : "_";
+      let out = "";
+      let atWordStart = true;
+
+      for (const ch of text) {
+        if (isLetter(ch)) {
+          if (atWordStart) {
+            out += ch;          // keep initial
+            atWordStart = false;
+          } else {
+            out += m;           // mask other letters
+          }
+        } else {
+          out += ch;            // keep punctuation/space/digits
+          // New word starts after whitespace or common separators
+          if (/\s|[-–—/\\(){}\[\]"'“”‘’.,;:!?]/.test(ch)) atWordStart = true;
+        }
+      }
+      return out;
+    }
+
+    function update() {
+      outputText.value = transform(inputText.value, maskSymbol.value);
+    }
+
+    inputText.addEventListener("input", update);
+    maskSymbol.addEventListener("input", update);
+
+    update();
+  </script>
+</body>
+</html>
